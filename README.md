@@ -1,17 +1,21 @@
 # ESP32-S3 Absolute USB HID Pointer (Digitizer → virtual desktop)
 
-> **中文完整说明（编译 / 拷贝固件 / 进下载模式 / 烧录 / 拔插左边 Type-C / 验证 / 常见坑）：**
+**Current release:** [v0.8.0](https://github.com/telesoho/esp32-s3-hid-mouse/releases/tag/v0.8.0) · **License:** [MIT](LICENSE)
+
+> **中文完整说明（获取固件 / 编译 / 进下载模式 / 烧录 / 拔插左边 Type-C / 验证 / 常见坑）：**
 > **[`docs/编译与烧录.md`](docs/编译与烧录.md)**
 
 ## 最短用法 · Quick start
 
-```bash
-# 编译（Linux / box）：产出汇总到 firmware/ 的 4 个 bin
-./tools/build.sh
+仓库不保存预编译 bin（`firmware/` 已被忽略，旧目录已删除）。固件从 [GitHub Releases](https://github.com/telesoho/esp32-s3-hid-mouse/releases) 下载：每次发布 release，GitHub Action 自动编译并把 `esp32-s3-hid-mouse-<tag>.zip` 挂到该 release。解压 zip 后，`firmware\` 和 `tools\` 并排，直接在解压目录烧录。
+
+```text
+# Get firmware: download esp32-s3-hid-mouse-<tag>.zip from
+# https://github.com/telesoho/esp32-s3-hid-mouse/releases  and unzip it
 ```
 
 ```powershell
-# 烧录（Windows，工程根目录）。先让板子进下载模式：按住 BOOT，点一下 RESET，松开 BOOT
+# 烧录（Windows，在解压出来的目录）。先让板子进下载模式：按住 BOOT，点一下 RESET，松开 BOOT
 powershell -ExecutionPolicy Bypass -File tools\flash.ps1
 
 # 烧完：拔掉【左边】Type-C，等 1~2 秒再插回，然后验证
@@ -46,13 +50,18 @@ ASCII protocol as `pi4-hid-mouse`.
   - Download mode (BOOT+RESET): VID `303A` PID `1001` (USB-Serial/JTAG), COM number may change
 - **Right** Type-C: CH343 UART (optional)
 
-## Build (Linux / box)
+## Firmware: GitHub Release
+Prebuilt bins are no longer committed. Publish a release and the GitHub Action
+`.github/workflows/release-firmware.yml` builds the firmware and uploads
+`esp32-s3-hid-mouse-<tag>.zip`. Download and unzip it, then flash from the unzipped directory.
+
+## Build locally (Linux / box, only after changing the source)
 ```bash
-./tools/build.sh          # = pio run -d /workspace/esp32-s3-hid-mouse + copy bins to firmware/
+./tools/build.sh          # = pio run + copy bins to local firmware/ (git-ignored)
 ```
 
 ## Flash (Windows)
-Hold BOOT, tap RESET, release BOOT, then:
+Run this in the unzipped release directory. Hold BOOT, tap RESET, release BOOT, then:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\flash.ps1
