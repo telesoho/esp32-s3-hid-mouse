@@ -149,6 +149,11 @@ static void clickAt(int x, int y) {
   sendPointer(x, y, 0);
 }
 
+// Release digitizer hover at the last HID coordinates (Tip and In Range clear).
+static void liftPointer() {
+  absPointer.send(lastHidX, lastHidY, 0);
+}
+
 static void reply(const String &msg) { Serial.println(msg); }
 
 static String handleLine(String line) {
@@ -226,9 +231,13 @@ static String handleLine(String line) {
     desktopH = static_cast<uint16_t>(h);
     return String("OK DESKTOP ") + desktopW + "x" + desktopH;
   }
+  if (cmd == "LIFT" && n == 1) {
+    liftPointer();
+    return "OK LIFT";
+  }
   if (cmd == "PING") return "OK PONG";
   if (cmd == "HELP") {
-    return "OK MOVE x y | CLICK x y | DOWN x y | UP x y | BUTTONS x y mask | DESKTOP w h | PING";
+    return "OK MOVE x y | CLICK x y | DOWN x y | UP x y | BUTTONS x y mask | LIFT | DESKTOP w h | PING";
   }
   if (cmd == "INFO") {
     return String("OK ESP32-S3 digitizer-vdesk desktop=") + desktopW + "x" + desktopH;
