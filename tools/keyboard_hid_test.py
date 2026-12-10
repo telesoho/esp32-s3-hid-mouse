@@ -24,6 +24,7 @@ PID_RUNNING = 0xA55A
 PID_DOWNLOAD = 0x1001
 TYPE_SAMPLE = "esp32-keyboard-ok"
 TEST_MACRO_NAME = "t_drag"
+NVS_MACRO_NAME = "t_nvs"
 LOG_PATH = Path(__file__).with_name("keyboard_hid_test.log")
 
 HELP_TOKENS = (
@@ -159,6 +160,11 @@ def main() -> int:
     ap.add_argument("--skip-type", action="store_true", help="skip interactive TYPE step")
     ap.add_argument("--move-x", type=int, default=120, help="safe MOVE x for pen smoke")
     ap.add_argument("--move-y", type=int, default=120, help="safe MOVE y for pen smoke")
+    ap.add_argument(
+        "--verify-nvs",
+        action="store_true",
+        help="after power-cycle: LIST_MACROS must still list t_nvs, then delete it",
+    )
     args = ap.parse_args()
 
     log = Logger(LOG_PATH)
@@ -177,6 +183,15 @@ def main() -> int:
         classify_pnp(list_vid303a_devices(log), log)
 
         with open_cdc(port) as ser:
+            if args.verify_nvs:
+                rx = send_cmd(ser, "LIST_MACROS", log, expect_prefix="OK LIST_MACROS")
+                if NVS_MACRO_NAME not in rx:
+                    raise RuntimeError(f"NVS macro {NVS_MACRO_NAME!r} missing after reboot: {rx!r}")
+                log.log(f"NVS ok: {NVS_MACRO_NAME!r} survived power-cycle")
+                send_cmd(ser, f"DELETE_MACRO {NVS_MACRO_NAME}", log, expect_prefix="OK DELETE_MACRO")
+                log.log("PASS NVS verify")
+                return 0
+
             help_rx = send_cmd(ser, "HELP", log, expect_prefix="OK ")
             for token in HELP_TOKENS:
                 if token not in help_rx:
@@ -196,8 +211,19 @@ def main() -> int:
                 send_cmd(ser, "KDOWN SHIFT", log, expect_prefix="OK KDOWN")
                 send_cmd(ser, "KEY A", log, expect_prefix="OK KEY")
                 send_cmd(ser, "KUP", log, expect_prefix="OK KUP")
+                log.log(
+                    "NOTE: Notepad should show esp32-keyboard-ok with trailing capital A "
+                    "(SHIFT held during KEY A). Use multiline Notepad to visually confirm ENTER."
+                )
             else:
                 log.log("skip TYPE/KDOWN (--skip-type)")
+
+            send_cmd(
+                ser,
+                "KDOWN A B C D E F G",
+                log,
+                expect_prefix="ERR too many keys",
+            )
 
             send_cmd(ser, f"MOVE {args.move_x} {args.move_y}", log, expect_prefix="OK MOVE")
             send_cmd(ser, f"DOWN {args.move_x} {args.move_y}", log, expect_prefix="OK DOWN")
@@ -236,8 +262,19 @@ def main() -> int:
             send_cmd(ser, f"MACRO {TEST_MACRO_NAME}", log, expect_prefix="OK MACRO")
             send_cmd(ser, f"DELETE_MACRO {TEST_MACRO_NAME}", log, expect_prefix="OK DELETE_MACRO")
 
+            nvs_body = "PING"
+            send_cmd(
+                ser,
+                f"SAVE_MACRO {NVS_MACRO_NAME} {nvs_body}",
+                log,
+                expect_prefix="OK SAVE_MACRO",
+            )
+            nvs_list = send_cmd(ser, "LIST_MACROS", log, expect_prefix="OK LIST_MACROS")
+            if NVS_MACRO_NAME not in nvs_list:
+                raise RuntimeError(f"LIST_MACROS missing {NVS_MACRO_NAME!r}: {nvs_list!r}")
             log.log(
-                "MANUAL: power-cycle the board, rerun LIST_MACROS — saved macros should survive NVS."
+                "MANUAL NVS: unplug/replug left Type-C (or RESET), then run:\n"
+                f"  py -3 tools\\keyboard_hid_test.py --verify-nvs"
             )
 
         log.log(f"log file: {LOG_PATH}")

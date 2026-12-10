@@ -501,25 +501,29 @@ static bool isKnownActionName(const String &line);
 
 static String performAction(const String &lineIn, bool validateOnly, bool allowWait);
 
-static int splitMacroActions(const String &body, String *out, int maxOut) {
+static bool splitMacroActions(const String &body, String *out, int maxOut, int *countOut) {
   int count = 0;
   int start = 0;
   for (unsigned i = 0; i <= body.length(); ++i) {
     if (i == body.length() || body.charAt(i) == ',') {
       String a = body.substring(start, static_cast<int>(i));
       a.trim();
-      if (!a.isEmpty() && count < maxOut) out[count++] = a;
+      if (!a.isEmpty()) {
+        if (count >= maxOut) return false;
+        out[count++] = a;
+      }
       start = static_cast<int>(i) + 1;
     }
   }
-  return count;
+  *countOut = count;
+  return true;
 }
 
 static String runMacroBody(const String &body) {
   const int kMaxSteps = 32;
   String steps[kMaxSteps];
-  int n = splitMacroActions(body, steps, kMaxSteps);
-  if (n == 0) return "ERR bad args";
+  int n = 0;
+  if (!splitMacroActions(body, steps, kMaxSteps, &n) || n == 0) return "ERR bad args";
 
   for (int i = 0; i < n; ++i) {
     String err = performAction(steps[i], true, true);
@@ -669,7 +673,9 @@ static String performAction(const String &lineIn, bool validateOnly, bool allowW
         if (cmd == "KDOWN") addModifier = static_cast<uint8_t>(addModifier | modifier);
         else rmModifier = static_cast<uint8_t>(rmModifier | modifier);
       } else {
-        if (keyCount < 6) keys[keyCount++] = keycode;
+        keyCount++;
+        if (keyCount > 6) return "too many keys";
+        keys[keyCount - 1] = keycode;
       }
     }
     if (cmd == "KDOWN") {
@@ -677,7 +683,7 @@ static String performAction(const String &lineIn, bool validateOnly, bool allowW
       for (int i = 0; i < keyCount; ++i) {
         if (!hidKeyboard.heldKeyContains(keys[i])) ++prospective;
       }
-      if (prospective > 6) return "bad args";
+      if (prospective > 6) return "too many keys";
       if (!validateOnly) {
         String err;
         if (!hidKeyboard.keysDown(addModifier, keys, keyCount, &err)) {
