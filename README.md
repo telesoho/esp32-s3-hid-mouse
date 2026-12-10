@@ -2,9 +2,9 @@
 
 ESP32-S3 DevKitC-1 N16R8。左边 Type-C 是一个 USB 复合设备：CDC 串口，加上同一个 HID 接口里的两份报告。数位笔是外部数位笔（Usage Page `0x0D`，Usage `0x01`），Windows 会把它映射到整个虚拟桌面。键盘是标准键盘报告，和数位笔用不同的 Report ID，接口协议保持 NONE。
 
-**版本文件：** `VERSION` 为 [v0.8.0](https://github.com/telesoho/esp32-s3-hid-mouse/releases/tag/v0.8.0) · **License:** [MIT](LICENSE)
+**版本文件：** `VERSION` 为 [v0.9.0](https://github.com/telesoho/esp32-s3-hid-mouse/releases/tag/v0.9.0) · **License:** [MIT](LICENSE)
 
-本地 `src/main.cpp` 已经包含键盘、`DRAG`、`RMOVE`、`RESET`、`MACRO` 和 NVS 宏持久化。发布页上的 v0.8.0 不一定就是这份源码，以 `HELP` 和 `INFO` 的实际回复为准。
+本地 `src/main.cpp` 已包含键盘、`DRAG`、`RMOVE`、`RESET`、`MACRO` 与 NVS 宏持久化。发布 zip 与当前源码对应；细节以 `HELP` / `INFO` 为准。
 
 ## 文档
 
